@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Users, UserCheck, Handshake, BadgeCheck, Trophy, Wallet, Coins, PhoneCall } from 'lucide-react'
 import { eventDay } from '@/lib/lead-events'
 import { buildOverview, periodRange } from '@/lib/overview'
+import EntryCohortChart from './EntryCohortChart'
 
 const PRESETS = [
   { key: 'month', label: 'Mois en cours' },
@@ -163,6 +164,8 @@ export default function OverviewContent({ leads, spendData }) {
         />
         <StatCard icon={Coins} label="Coût par deal qualifié" value={formatCurrency(overview.costPerQualifiedDeal)} hint={`Sur ${formatNumber(overview.qualifiedDeals)} deals qualifiés`} />
       </Section>
+
+      <EntryCohortChart events={leads} today={today} />
     </div>
   )
 }
