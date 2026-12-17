@@ -16,6 +16,7 @@ import {
   currentSettingStatuses,
   splitLeadEvents,
 } from '@/lib/lead-events'
+import { AD_STATUS, adStatusOf, matchesAdStatus } from '@/lib/ad-status'
 import {
   Users,
   UserCheck,
@@ -141,8 +142,10 @@ const FILTER_DEFAULTS = {
   social: '',
 }
 
-export default function AdsContent({ leads }) {
+export default function AdsContent({ leads, adStatuses = {} }) {
   const [filters, setFilters] = useState({ ...FILTER_DEFAULTS })
+  // Filtre du tableau des créatives seulement : les graphiques gardent toutes les ads.
+  const [statusFilter, setStatusFilter] = useState('')
   const [sortKey, setSortKey] = useState('total_leads')
   const [sortDir, setSortDir] = useState('desc')
 
@@ -220,7 +223,8 @@ export default function AdsContent({ leads }) {
       ? ((dealWon / totalLeads) * 100).toFixed(1) + '%'
       : '0.0%'
 
-  const adStats = useMemo(() => {
+  // Toutes les ads de la période, triées par leads, avec leur statut Meta.
+  const allAdStats = useMemo(() => {
     const raw = Object.values(
       filteredData.reduce((acc, d) => {
         const key = d.ad_name || 'No Ad'
@@ -265,9 +269,19 @@ export default function AdsContent({ leads }) {
         ad.total_leads > 0
           ? (ad.leads_qualifies / ad.total_leads) * 100
           : 0
+      ad.status = adStatusOf(adStatuses, ad.ad_id)
+      ad.status_raw = adStatuses?.[String(ad.ad_id)] ?? null
     })
-    return raw.sort((a, b) => b.total_leads - a.total_leads).slice(0, 10)
-  }, [filteredData])
+    return raw.sort((a, b) => b.total_leads - a.total_leads)
+  }, [filteredData, adStatuses])
+
+  const adStats = useMemo(() => allAdStats.slice(0, 10), [allAdStats])
+
+  // Top 10 du tableau, après le filtre Statut.
+  const tableAds = useMemo(
+    () => allAdStats.filter((ad) => matchesAdStatus(ad.status, statusFilter)).slice(0, 10),
+    [allAdStats, statusFilter]
+  )
 
   const platformData = useMemo(
     () => getTop5WithOthers(aggregateBy(filteredLeads, (l) => l.platform)),
@@ -326,7 +340,7 @@ export default function AdsContent({ leads }) {
   }
 
   const sortedTableData = useMemo(() => {
-    const sorted = [...adStats]
+    const sorted = [...tableAds]
     sorted.sort((a, b) => {
       let aVal = a[sortKey]
       let bVal = b[sortKey]
@@ -342,7 +356,7 @@ export default function AdsContent({ leads }) {
         : bStr.localeCompare(aStr)
     })
     return sorted
-  }, [adStats, sortKey, sortDir])
+  }, [tableAds, sortKey, sortDir])
 
   const SortIcon = ({ active, dir }) =>
     active ? (
@@ -777,25 +791,42 @@ export default function AdsContent({ leads }) {
 
       {/* TABLEAU */}
       <div style={chartCardStyle}>
-        <p
-          style={{
-            color: '#ffffff',
-            fontSize: '15px',
-            fontWeight: 600,
-            marginBottom: '4px',
-          }}
-        >
-          Performance des créatives — Top 10
-        </p>
-        <p
-          style={{
-            color: '#888888',
-            fontSize: '12px',
-            marginBottom: '20px',
-          }}
-        >
-          Trié par nombre de leads décroissant
-        </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px', flexWrap: 'wrap', marginBottom: '20px' }}>
+          <div>
+            <p
+              style={{
+                color: '#ffffff',
+                fontSize: '15px',
+                fontWeight: 600,
+                marginBottom: '4px',
+              }}
+            >
+              Performance des créatives — Top 10
+            </p>
+            <p
+              style={{
+                color: '#888888',
+                fontSize: '12px',
+                margin: 0,
+              }}
+            >
+              Trié par nombre de leads décroissant
+            </p>
+          </div>
+          <div>
+            <label style={labelStyle} htmlFor="ads-status-filter">Statut</label>
+            <select
+              id="ads-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={selectStyle}
+            >
+              <option value="">Tous</option>
+              <option value={AD_STATUS.RUNNING}>{AD_STATUS.RUNNING}</option>
+              <option value={AD_STATUS.STOPPED}>{AD_STATUS.STOPPED}</option>
+            </select>
+          </div>
+        </div>
         <div style={{ overflowX: 'auto' }}>
           <Table>
             <TableHeader>
@@ -818,6 +849,7 @@ export default function AdsContent({ leads }) {
                   #
                 </TableHead>
                 <SortableHeader label="Ad" sortKey="ad_name" />
+                <SortableHeader label="Statut" sortKey="status" />
                 <SortableHeader label="Campagne" sortKey="campaign_name" />
                 <SortableHeader label="Adset" sortKey="adset_name" />
 
@@ -879,6 +911,26 @@ export default function AdsContent({ leads }) {
                         </a>
                       ) : (
                         adDisplay
+                      )}
+                    </TableCell>
+                    <TableCell title={row.status_raw ? `Meta : ${row.status_raw}` : 'Statut inconnu'}>
+                      {row.status ? (
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            background: row.status === AD_STATUS.RUNNING ? '#00D18B20' : '#88888820',
+                            color: row.status === AD_STATUS.RUNNING ? '#00D18B' : '#aaaaaa',
+                            borderRadius: '6px',
+                            padding: '3px 10px',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {row.status}
+                        </span>
+                      ) : (
+                        <span style={{ color: '#555555', fontSize: '13px' }}>—</span>
                       )}
                     </TableCell>
                     <TableCell style={{ color: '#888888', fontSize: '13px' }}>

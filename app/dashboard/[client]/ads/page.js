@@ -3,7 +3,7 @@ import { useDashboardData } from '@/lib/DashboardDataContext'
 import AdsContent from './AdsContent'
 
 export default function AdsPage() {
-  const { leads, dataLoading } = useDashboardData()
+  const { leads, adStatuses, dataLoading } = useDashboardData()
 
   if (dataLoading) {
     return (
@@ -20,5 +20,5 @@ export default function AdsPage() {
     )
   }
 
-  return <AdsContent leads={leads || []} />
+  return <AdsContent leads={leads || []} adStatuses={adStatuses || {}} />
 }
