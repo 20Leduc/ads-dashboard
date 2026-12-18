@@ -110,6 +110,14 @@ const inputDateStyle = {
   outline: 'none',
 }
 
+// Texte coupé par « … » dans une cellule du tableau ; le nom complet reste au survol (title).
+const truncatedCellStyle = {
+  display: 'block',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+}
+
 const labelStyle = {
   color: '#888888',
   fontSize: '12px',
@@ -855,7 +863,7 @@ export default function AdsContent({ leads, adStatuses = {} }) {
 
                     <SortableHeader label="Total Leads" sortKey="total_leads" />
                     <SortableHeader
-                      label="Leads Qualifiés"
+                      label="Qualifiés"
                       sortKey="leads_qualifies"
                     />
                     <SortableHeader label="NRP" sortKey="nrp" />
@@ -933,11 +941,11 @@ export default function AdsContent({ leads, adStatuses = {} }) {
                         <span style={{ color: '#555555', fontSize: '13px' }}>—</span>
                       )}
                     </TableCell>
-                    <TableCell style={{ color: '#888888', fontSize: '13px' }}>
-                      {row.campaign_name || '—'}
+                    <TableCell style={{ color: '#888888', fontSize: '13px' }} title={row.campaign_name || undefined}>
+                      <span style={{ ...truncatedCellStyle, maxWidth: '260px' }}>{row.campaign_name || '—'}</span>
                     </TableCell>
-                    <TableCell style={{ color: '#888888', fontSize: '13px' }}>
-                      {row.adset_name || '—'}
+                    <TableCell style={{ color: '#888888', fontSize: '13px' }} title={row.adset_name || undefined}>
+                      <span style={{ ...truncatedCellStyle, maxWidth: '180px' }}>{row.adset_name || '—'}</span>
                     </TableCell>
 
                         <TableCell style={{ color: '#ffffff', fontSize: '14px', fontWeight: 600 }}>
